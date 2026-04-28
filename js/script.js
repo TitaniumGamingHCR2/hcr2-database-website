@@ -1323,7 +1323,7 @@ function resetFilters() {
     const inputs = document.querySelectorAll('#search-bar, #player-search');
     inputs.forEach(input => input.value = '');
     
-    const selects = document.querySelectorAll('#sort-select, #distance-op, #record-count-op');
+    const selects = document.querySelectorAll('#sort-select, #distance-op, #record-count-op, #player-sort-select');
     selects.forEach(select => select.value = '');
     
     const numberInputs = document.querySelectorAll('#distance-value, #record-count-value');
@@ -1401,6 +1401,13 @@ const searchHTML = `
                 <option value="lte">≤</option>
             </select>
             <input type="number" id="record-count-value" placeholder="Count" oninput="filterPlayers()" style="width:100px; margin-left:6px;" min="0">
+
+            <select id="player-sort-select" onchange="filterPlayers()" title="Sort players" style="margin-left:8px;">
+                <option value="name-asc">Sort: Name ↑</option>
+                <option value="id-asc">Sort: ID ↑</option>
+                <option value="records-desc">Sort: Records ↓</option>
+                <option value="records-asc">Sort: Records ↑</option>
+            </select>
         </div>
         `;
 
@@ -1413,6 +1420,8 @@ const countrySelected = getSelectedMultiValues('country');
 const recordOp = document.getElementById('record-count-op')?.value || '';
 const recordValRaw = document.getElementById('record-count-value')?.value;
 const recordVal = recordValRaw ? Number(recordValRaw) : NaN;
+const sortSelect = document.getElementById('player-sort-select');
+const sortVal = sortSelect ? sortSelect.value : 'name-asc';
 
 const filteredData = (allData || []).filter(player => {
     const matchesSearch = (player.namePlayer || '').toString().toLowerCase().includes(searchQuery) ||
@@ -1431,7 +1440,25 @@ const filteredData = (allData || []).filter(player => {
     return matchesSearch && matchesCountry && matchesRecordCount;
 });
 
-displayData(filteredData, currentDataType);
+// Sort the filtered data based on the selected sort option
+const sortedData = [...filteredData].sort((a, b) => {
+    const countA = window.playerRecordCounts ? (window.playerRecordCounts[a.namePlayer] || 0) : 0;
+    const countB = window.playerRecordCounts ? (window.playerRecordCounts[b.namePlayer] || 0) : 0;
+
+    switch (sortVal) {
+        case 'id-asc':
+            return Number(a.idPlayer) - Number(b.idPlayer);
+        case 'records-desc':
+            return countB - countA;
+        case 'records-asc':
+            return countA - countB;
+        case 'name-asc':
+        default:
+            return String(a.namePlayer || '').localeCompare(String(b.namePlayer || ''));
+    }
+});
+
+displayData(sortedData, currentDataType);
 }
 
 function onPlayerFilterChange(type) {
